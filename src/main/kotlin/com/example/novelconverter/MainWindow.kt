@@ -25,11 +25,13 @@ class MainWindow : JFrame("NovelEdit · TXT小说转换工具") {
     private val fileList = JList(fileListModel)
     private val outputDirField = JTextField()
 
+    // 标签一
     private val namesField = JTextField()
     private val enablePronoun = JCheckBox("启用代词转换（他/他的/他自己/他们 → 我/我的/我自己/我们）", true)
     private val resetAtSentence = JCheckBox("按句重置主角状态（保守，推荐）", true)
     private val includePlural = JCheckBox("同时转换复数（他们 → 我们，谨慎）", false)
 
+    // 标签二
     private val modeAB = JRadioButton("A 视角 → B 视角", true)
     private val modeSwap = JRadioButton("人称互换（对话外：他 ↔ 我）", false)
     private val aNameField = JTextField()
@@ -37,6 +39,7 @@ class MainWindow : JFrame("NovelEdit · TXT小说转换工具") {
     private val abPanel = JPanel(GridLayout(0, 1, 4, 4))
     private val swapPanel = JPanel(GridLayout(0, 1, 4, 4))
 
+    // 预览
     private val previewTitle = JLabel("预览：未选择文件")
     private val previewOriginal = JTextPane()
     private val previewConverted = JTextPane()
@@ -51,6 +54,7 @@ class MainWindow : JFrame("NovelEdit · TXT小说转换工具") {
     private val notebook = JTabbedPane()
     private val splitPane: JSplitPane
 
+    // 改动高亮颜色（柔和砖棕色）
     private val highlightColor = Color(140, 90, 60)
 
     init {
@@ -90,20 +94,22 @@ class MainWindow : JFrame("NovelEdit · TXT小说转换工具") {
         setLocationRelativeTo(null)
     }
 
+    // ==================== 左侧 ====================
+
     private fun buildFilePanel(): JPanel {
         val panel = JPanel(BorderLayout(6, 6))
         panel.border = TitledBorder("1. TXT 文件")
 
         val buttons = JPanel(FlowLayout(FlowLayout.LEFT))
-        val addFiles = JButton("添加文件")
-        val addFolder = JButton("添加文件夹")
-        val clear = JButton("清空")
-        addFiles.addActionListener { addFiles() }
-        addFolder.addActionListener { addFolder() }
-        clear.addActionListener { clearFiles() }
-        buttons.add(addFiles)
-        buttons.add(addFolder)
-        buttons.add(clear)
+        val btnAddFiles = JButton("添加文件")
+        val btnAddFolder = JButton("添加文件夹")
+        val btnClear = JButton("清空")
+        btnAddFiles.addActionListener { addFiles() }
+        btnAddFolder.addActionListener { addFolder() }
+        btnClear.addActionListener { clearFiles() }
+        buttons.add(btnAddFiles)
+        buttons.add(btnAddFolder)
+        buttons.add(btnClear)
 
         val scroll = JScrollPane(fileList)
         scroll.preferredSize = Dimension(680, 100)
@@ -139,12 +145,12 @@ class MainWindow : JFrame("NovelEdit · TXT小说转换工具") {
         abPanel.add(JLabel("目标视角主角 B（切换后「我」指谁）："))
         abPanel.add(bNameField)
         val tipAB = JLabel("<html>说明：对话外「我 → A」「B → 我」；对话内保持不动；原文中 A 视角下指代 B 的「他」不会被自动改成「我」，需人工校对。</html>")
-        tipAB.foreground = java.awt.Color.GRAY
+        tipAB.foreground = Color.GRAY
         abPanel.add(tipAB)
 
         val tipSwap1 = JLabel("<html><b>人称互换（对话外：他 ↔ 我）</b></html>")
         val tipSwap2 = JLabel("<html>说明：对话外单字「他」→「我」，「我」→「他」，双向互换；对话内保持不动；「她」不变；不处理「他的/我的/他自己/他们」等长代词。</html>")
-        tipSwap2.foreground = java.awt.Color.GRAY
+        tipSwap2.foreground = Color.GRAY
         swapPanel.add(tipSwap1)
         swapPanel.add(tipSwap2)
 
@@ -179,8 +185,11 @@ class MainWindow : JFrame("NovelEdit · TXT小说转换工具") {
         outPanel.border = TitledBorder("输出文件夹")
         val browse = JButton("浏览")
         browse.addActionListener {
-            val d = JFileChooser().chooseFile(this, "选择输出文件夹", null)
-            if (d != null) outputDirField.text = d.absolutePath
+            val chooser = JFileChooser()
+            chooser.fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
+            if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+                outputDirField.text = chooser.selectedFile.absolutePath
+            }
         }
         outPanel.add(outputDirField, BorderLayout.CENTER)
         outPanel.add(browse, BorderLayout.EAST)
@@ -199,6 +208,8 @@ class MainWindow : JFrame("NovelEdit · TXT小说转换工具") {
 
         return panel
     }
+
+    // ==================== 右侧预览 ====================
 
     private fun buildPreviewPanel(): JPanel {
         val panel = JPanel(BorderLayout(6, 6))
@@ -376,6 +387,8 @@ class MainWindow : JFrame("NovelEdit · TXT小说转换工具") {
         pane.caretPosition = 0
     }
 
+    // ==================== diff ====================
+
     private fun diffRanges(orig: String, conv: String): Pair<List<IntRange>, List<IntRange>> {
         val origRanges = mutableListOf<IntRange>()
         val convRanges = mutableListOf<IntRange>()
@@ -424,6 +437,8 @@ class MainWindow : JFrame("NovelEdit · TXT小说转换工具") {
         return null
     }
 
+    // ==================== 工具方法 ====================
+
     private fun readLimited(file: File, enc: Charset, limit: Int): String {
         val sb = StringBuilder()
         file.bufferedReader(enc).useLines { lines ->
@@ -471,6 +486,8 @@ class MainWindow : JFrame("NovelEdit · TXT小说转换工具") {
         refreshPreview()
     }
 
+    // ==================== 转换 ====================
+
     private fun start() {
         if (files.isEmpty()) {
             JOptionPane.showMessageDialog(this, "请先添加 TXT 文件", "提示", JOptionPane.WARNING_MESSAGE)
@@ -511,6 +528,11 @@ class MainWindow : JFrame("NovelEdit · TXT小说转换工具") {
             }
         }
 
+        // 在 EDT 采集选项，避免后台线程直接读 Swing 组件
+        val ep = enablePronoun.isSelected
+        val rs = resetAtSentence.isSelected
+        val ip = includePlural.isSelected
+
         startButton.isEnabled = false
         logArea.text = ""
         log("开始转换，共 ${files.size} 个文件...")
@@ -524,10 +546,7 @@ class MainWindow : JFrame("NovelEdit · TXT小说转换工具") {
 
                         val result: ConvertResult = when (mode) {
                             "third_to_first" -> Converter.convertToFirst(
-                                text, names,
-                                enablePronoun.isSelected,
-                                resetAtSentence.isSelected,
-                                includePlural.isSelected,
+                                text, names, ep, rs, ip
                             )
                             "switch_ab" -> Converter.switchPerspective(text, a, b)
                             else -> Converter.swapHeMe(text)
