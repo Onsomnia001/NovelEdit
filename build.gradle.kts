@@ -2,7 +2,8 @@ plugins {
     kotlin("jvm") version "2.0.21"
     application
     id("com.github.johnrengelman.shadow") version "8.3.0"
-    id("com.guardsquare:proguard-gradle") version "7.6.0"
+    // 正确的插件 ID，使用点号而不是冒号
+    id("com.guardsquare.proguard.gradle.plugin") version "7.6.0"
 }
 
 group = "com.example.novelconverter"
