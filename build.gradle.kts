@@ -1,63 +1,58 @@
 plugins {
     kotlin("jvm") version "2.0.21"
     application
-    id("com.github.johnrengelman.shadow") version "8.3.0"
-    // 正确的插件 ID，使用点号而不是冒号
-    id("com.guardsquare.proguard.gradle.plugin") version "7.6.0"
+    id("com.gradleup.shadow") version "8.3.0"
 }
 
 group = "com.example.novelconverter"
 version = "1.0.0"
 
-repositories { mavenCentral() }
+repositories {
+    mavenCentral()
+}
 
-kotlin { jvmToolchain(21) }
+kotlin {
+    jvmToolchain(21)
+}
 
 application {
     mainClass.set("com.example.novelconverter.MainKt")
 }
 
 tasks.jar {
-    manifest { attributes["Main-Class"] = "com.example.novelconverter.MainKt" }
+    manifest {
+        attributes["Main-Class"] = "com.example.novelconverter.MainKt"
+    }
 }
 
+// 1. 合并依赖为单个可执行 jar
 tasks.shadowJar {
     archiveClassifier.set("all")
     mergeServiceFiles()
-    manifest { attributes["Main-Class"] = "com.example.novelconverter.MainKt" }
+    manifest {
+        attributes["Main-Class"] = "com.example.novelconverter.MainKt"
+    }
 }
 
-tasks.register<proguard.gradle.ProGuardTask>("proguard") {
-    dependsOn(tasks.shadowJar)
-    val shadowJar = tasks.shadowJar.get()
-    injars(shadowJar.archiveFile)
-    outjars(layout.buildDirectory.file("proguard/app.jar"))
-    configurationFiles.from(file("proguard-rules.pro"))
-
-    val javaHome = System.getProperty("java.home")
-    listOf("java.base", "java.desktop", "java.logging", "java.xml", "java.prefs")
-        .forEach { mod -> libraryjars("$javaHome/jmods/$mod.jmod") }
-
-    verbose()
-    dontshrink()
-}
-
+// 2. 准备 jpackage 输入目录
 val appName = "NovelEdit"
 val inputDir = layout.buildDirectory.dir("jpackage/input").get().asFile
 val jpackageOut = layout.buildDirectory.dir("jpackage").get().asFile
 
 tasks.register("prepareJpackage") {
-    dependsOn("proguard")
+    dependsOn(tasks.shadowJar)
     doLast {
         inputDir.mkdirs()
         copy {
-            from(layout.buildDirectory.file("proguard/app.jar"))
+            from(tasks.shadowJar.get().archiveFile)
             into(inputDir)
+            rename { "app.jar" }
         }
         jpackageOut.mkdirs()
     }
 }
 
+// 3. jpackage 生成便携目录
 tasks.register<Exec>("jpackageImage") {
     dependsOn("prepareJpackage")
     val jpackage = File(System.getProperty("java.home"), "bin/jpackage.exe").absolutePath
@@ -75,9 +70,12 @@ tasks.register<Exec>("jpackageImage") {
     )
 }
 
+// 4. 打成最终 zip
 tasks.register<Zip>("packageZip") {
     dependsOn("jpackageImage")
     archiveFileName.set("NovelEdit-${project.version}-portable.zip")
     destinationDirectory.set(layout.buildDirectory.dir("dist"))
-    from(layout.buildDirectory.dir("jpackage/$appName")) { into(appName) }
+    from(layout.buildDirectory.dir("jpackage/$appName")) {
+        into(appName)
+    }
 }
